@@ -17,19 +17,15 @@ import { toast } from "sonner";
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-};
+}
 
-export const StripeTriggerDialog = ({
-  open,
-  onOpenChange
-}: Props) => {
+export const StripeTriggerDialog = ({ open, onOpenChange }: Props) => {
   const params = useParams();
   const workflowId = params.workflowId as string;
 
   // Construct the webhook URL
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
-  const webhookUrl = 
-    `${baseUrl}/api/webhooks/stripe?workflowId=${workflowId}`;
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const webhookUrl = `${baseUrl}/api/webhooks/stripe/${workflowId}`;
 
   const copyToClipboard = async () => {
     try {
@@ -46,14 +42,14 @@ export const StripeTriggerDialog = ({
         <DialogHeader>
           <DialogTitle>Stripe Trigger Configuration</DialogTitle>
           <DialogDescription>
-            Configure this webhook URL in your Stripe Dashboard to trigger this workflow on payment events.
+            Configure this webhook URL in your Stripe Dashboard to trigger this
+            workflow on payment events. Requests without a valid Stripe
+            signature are rejected.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="webhook-url">
-              Webhook URL
-            </Label>
+            <Label htmlFor="webhook-url">Webhook URL</Label>
             <div className="flex gap-2">
               <Input
                 id="webhook-url"
@@ -79,19 +75,53 @@ export const StripeTriggerDialog = ({
               <li>Go to Developers ? Webhooks</li>
               <li>Click "Add endpoint"</li>
               <li>Paste the webhook URL above</li>
-              <li>Select events to listen for (e.g., payment_intent.succeeded)</li>
-              <li>Save and copy the signing secret</li>
+              <li>
+                Select events to listen for (e.g., payment_intent.succeeded)
+              </li>
+              <li>Save, then copy the endpoint's signing secret</li>
+              <li>
+                Put that secret in{" "}
+                <code className="bg-background px-1 py-0.5 rounded">
+                  STRIPE_WEBHOOK_SECRET
+                </code>{" "}
+                in your environment and restart the app
+              </li>
             </ol>
           </div>
 
           <div className="rounded-lg bg-muted p-4 space-y-2">
             <h4 className="font-medium text-sm">Available Variables</h4>
             <ul className="text-sm text-muted-foreground space-y-1">
-              <li><code className="bg-background px-1 py-0.5 rounded">{"{{stripe.amount}}"}</code> - Payment amount</li>
-              <li><code className="bg-background px-1 py-0.5 rounded">{"{{stripe.currency}}"}</code> - Currency code</li>
-              <li><code className="bg-background px-1 py-0.5 rounded">{"{{stripe.customerId}}"}</code> - Customer ID</li>
-              <li><code className="bg-background px-1 py-0.5 rounded">{"{{json stripe}}"}</code> - Full event data as JSON</li>
-              <li><code className="bg-background px-1 py-0.5 rounded">{"{{stripe.eventType}}"}</code> - Event type (e.g., payment_intent.succeeded)</li>
+              <li>
+                <code className="bg-background px-1 py-0.5 rounded">
+                  {"{{stripe.amount}}"}
+                </code>{" "}
+                - Payment amount
+              </li>
+              <li>
+                <code className="bg-background px-1 py-0.5 rounded">
+                  {"{{stripe.currency}}"}
+                </code>{" "}
+                - Currency code
+              </li>
+              <li>
+                <code className="bg-background px-1 py-0.5 rounded">
+                  {"{{stripe.customerId}}"}
+                </code>{" "}
+                - Customer ID
+              </li>
+              <li>
+                <code className="bg-background px-1 py-0.5 rounded">
+                  {"{{json stripe}}"}
+                </code>{" "}
+                - Full event data as JSON
+              </li>
+              <li>
+                <code className="bg-background px-1 py-0.5 rounded">
+                  {"{{stripe.eventType}}"}
+                </code>{" "}
+                - Event type (e.g., payment_intent.succeeded)
+              </li>
             </ul>
           </div>
         </div>

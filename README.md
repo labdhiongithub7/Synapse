@@ -9,7 +9,9 @@ Live demo: <https://synapse-one-ashy.vercel.app>
 - **Canvas editor.** Drag trigger and action nodes onto a React Flow canvas, connect them, and configure each one in a side panel.
 - **Durable execution.** Every run is an `Execution` row in Postgres, and each node runs as an Inngest step. A failed run retries the step instead of starting the workflow over (3 retries in production, 0 in development).
 - **Live status.** Each node publishes `loading` / `success` / `error` to an Inngest realtime channel, so the canvas updates while the run is in progress.
-- **Credentials at rest.** API keys and SMTP passwords are encrypted before they are stored.
+- **Run inspector.** Every node writes a `NodeExecution` row with its input, output, status, timing and error, so a finished run can be opened at `/executions/[id]` and read step by step instead of only as a final output.
+- **Credentials at rest.** API keys and SMTP passwords are encrypted with AES-256-GCM before they are stored, and a node can only use a credential that belongs to the run's owner.
+- **Webhook security.** Stripe requests are checked against the `Stripe-Signature` header, Google Form requests against a shared secret header, and both endpoints have a per-workflow rate limit.
 - **Saved state.** Workflows save their nodes and connections in a transaction; the list is searchable and paginated.
 
 ### Node types
@@ -58,7 +60,8 @@ workflow.execute (tRPC)          or          POST /api/webhooks/{stripe|google-f
                   1. create the Execution row
                   2. load nodes and connections, topologically sort them
                   3. run each node through the executor registry,
-                     passing the accumulating context from node to node
+                     passing the accumulating context from node to node,
+                     and record a NodeExecution row (input, output, status, error)
                   4. mark the Execution successful with the final context as its output
                                |
                                v
@@ -102,7 +105,15 @@ npm run dev:all             # Next.js and the Inngest dev server together
 
 ### Environment variables
 
-`.env.example` lists everything. `DATABASE_URL`, `BETTER_AUTH_SECRET`, `ENCRYPTION_KEY` and `NEXT_PUBLIC_APP_URL` are required. OAuth, Polar, Inngest and Sentry variables are optional for local development. `ENCRYPTION_KEY` must be 32 bytes written as 64 hex characters.
+`.env.example` lists everything. `DATABASE_URL`, `BETTER_AUTH_SECRET`, `ENCRYPTION_KEY` and `NEXT_PUBLIC_APP_URL` are required. OAuth, Polar, Inngest and Sentry variables are optional for local development. `ENCRYPTION_KEY` must be 32 bytes written as 64 hex characters, and it is required: there is no fallback key, so credentials cannot be encrypted or decrypted without it.
+
+The webhook endpoints need a secret each: `STRIPE_WEBHOOK_SECRET` (from the Stripe endpoint you create) and `GOOGLE_FORM_WEBHOOK_SECRET` (any random string, pasted into the Apps Script the trigger dialog generates). Both endpoints reject unsigned requests, so set them before pointing a real webhook at the app.
+
+`OPENAI_BASE_URL` and `OPENAI_MODEL` are optional. They let the AI node call any OpenAI-compatible API, such as Gemini's compatibility endpoint with a free key, instead of `api.openai.com`.
+
+### Upgrading from an earlier version
+
+Credentials saved before this version were encrypted with AES-256-CBC, sometimes with the hardcoded development key. Existing CBC values still decrypt if `ENCRYPTION_KEY` holds the same key they were written with. Values written with the old hardcoded key cannot be decrypted any more: delete those credentials and add them again.
 
 ## Scripts
 
@@ -113,6 +124,7 @@ npm run dev:all             # Next.js and the Inngest dev server together
 | `npm run build` | Production build |
 | `npm run start` | Start the production build |
 | `npm run lint` | Biome check |
+| `npm test` | Encryption, signature and rate-limit unit tests |
 | `npm run format` | Biome format and write |
 | `npm run inngest:dev` | Inngest dev server |
 
@@ -120,9 +132,9 @@ npm run dev:all             # Next.js and the Inngest dev server together
 
 What is not built yet, so nobody has to discover it the hard way:
 
-- **No per-node run history.** A run stores its status, error and final context. Individual node inputs and outputs are visible live but are not persisted, so you cannot inspect a finished run node by node.
-- **Webhook triggers are unauthenticated.** Anyone who knows a workflow ID can call its Stripe or Google Form webhook URL and start a run. Signature verification and rate limiting are not implemented.
+- **Webhook secrets are per deployment, not per workflow.** `STRIPE_WEBHOOK_SECRET` and `GOOGLE_FORM_WEBHOOK_SECRET` are read from the environment, so one signing secret covers every workflow. Stripe issues one secret per endpoint, so a second Stripe endpoint means storing a second secret somewhere that does not exist yet.
+- **The rate limiter needs the database.** It is a fixed window counter in Postgres (60 requests per minute per workflow). If the counter write fails the request is allowed through, because a run needs the database anyway.
 - **Gemini and Anthropic node types exist in the database schema but have no executor.** They are not offered in the editor.
 - **Billing uses Polar's sandbox**, so a paid plan cannot be purchased on the deployed demo.
-- **No automated tests yet.** CI typechecks the project on every push and pull request.
+- **Tests cover the crypto and webhook maths only.** `npm test` runs the encryption and signature checks; there are no end-to-end tests, because those need a database and the Inngest dev server.
 - **Single-user workflows.** There are no team workspaces or shared credentials.
