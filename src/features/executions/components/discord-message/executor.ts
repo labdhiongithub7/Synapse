@@ -22,7 +22,7 @@ export const discordExecutor: NodeExecutor<DiscordMessageFormValues> = async ({
   );
 
   try {
-    const result = await step.run("discord", async () => {
+    const result = await step.run(`discord-${nodeId}`, async () => {
       if (!webhookUrl) {
         throw new NonRetriableError("Discord node: Webhook URL is required");
       }

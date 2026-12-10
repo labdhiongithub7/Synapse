@@ -21,7 +21,9 @@ export const gmailExecutor: NodeExecutor = async ({
   }));
 
   try {
-    const credential = await step.run("get-gmail-credential", async () => {
+    const credential = await step.run(
+      `get-gmail-credential-${nodeId}`,
+      async () => {
       const cred = await prisma.credential.findFirst({
         where: {
           userId,
@@ -56,7 +58,7 @@ export const gmailExecutor: NodeExecutor = async ({
     const resolvedSubject = subjectTemplate(context);
     const resolvedBody = bodyTemplate(context);
 
-    await step.run("send-gmail", async () => {
+    await step.run(`send-gmail-${nodeId}`, async () => {
       try {
         const transporter = nodemailer.createTransport({
           host: "smtp.gmail.com",

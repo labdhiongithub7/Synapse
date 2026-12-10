@@ -1,8 +1,7 @@
 import prisma from "@/lib/db";
-import { inngest } from "@/inngest/client";
+import { sendWorkflowExecution } from "@/inngest/utils";
 import { NodeType } from "@/generated/prisma";
 import { NextResponse } from "next/server";
-import crypto from "crypto";
 
 export async function POST(
   req: Request,
@@ -32,21 +31,23 @@ export async function POST(
       return new NextResponse("Workflow does not have a Stripe Trigger", { status: 400 });
     }
 
-    // Stripe sends raw JSON, no signature verification for now unless we store stripe secrets
-    let variables = {};
+    // Stripe sends raw JSON. Signature verification is not implemented yet, so this
+    // endpoint is currently unauthenticated (see the limitations section in the README).
+    let variables: Record<string, unknown> = {};
     try {
-      variables = await req.json();
+      const body = await req.json();
+      if (body && typeof body === "object" && !Array.isArray(body)) {
+        variables = body as Record<string, unknown>;
+      }
     } catch {
       // Body might not be JSON
     }
 
-    // Trigger workflow execution via inngest
-    await inngest.send({
-      name: "execution.execute",
-      data: {
-        workflowId,
-        variables,
-      },
+    // Send the event the Inngest function actually listens for
+    // (see src/inngest/functions.ts, which reads event.data.initialData).
+    await sendWorkflowExecution({
+      workflowId,
+      initialData: variables,
     });
 
     return NextResponse.json({ success: true, received: true });

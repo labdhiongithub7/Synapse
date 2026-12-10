@@ -21,7 +21,9 @@ export const telegramMessageExecutor: NodeExecutor = async ({
   }));
 
   try {
-    const credential = await step.run("get-telegram-credential", async () => {
+    const credential = await step.run(
+      `get-telegram-credential-${nodeId}`,
+      async () => {
       const cred = await prisma.credential.findFirst({
         where: {
           userId,
@@ -47,7 +49,7 @@ export const telegramMessageExecutor: NodeExecutor = async ({
       throw new NonRetriableError("Chat ID is required for Telegram node");
     }
 
-    await step.run("send-telegram-message", async () => {
+    await step.run(`send-telegram-message-${nodeId}`, async () => {
       try {
         await ky.post(`https://api.telegram.org/bot${credential.value}/sendMessage`, {
           json: {

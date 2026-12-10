@@ -6,7 +6,8 @@
 import * as Sentry from "@sentry/nextjs";
 
 Sentry.init({
-  dsn: "https://49b749cdf4ab9b5b3150ee357e98cf06@o4511493982191616.ingest.us.sentry.io/4511494001655808",
+  // Optional: set SENTRY_DSN to send events. Without it the SDK stays inactive.
+  dsn: process.env.SENTRY_DSN,
 
   // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
   tracesSampleRate: 1,

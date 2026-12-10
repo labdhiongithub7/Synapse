@@ -1,5 +1,5 @@
 import prisma from "@/lib/db";
-import { inngest } from "@/inngest/client";
+import { sendWorkflowExecution } from "@/inngest/utils";
 import { NodeType } from "@/generated/prisma";
 import { NextResponse } from "next/server";
 
@@ -31,21 +31,23 @@ export async function POST(
       return new NextResponse("Workflow does not have a Google Form Trigger", { status: 400 });
     }
 
-    // Get body data to pass as variables
-    let variables = {};
+    // Google Forms posts the response as JSON. Signature verification is not
+    // implemented yet, so this endpoint is currently unauthenticated.
+    let variables: Record<string, unknown> = {};
     try {
-      variables = await req.json();
+      const body = await req.json();
+      if (body && typeof body === "object" && !Array.isArray(body)) {
+        variables = body as Record<string, unknown>;
+      }
     } catch {
       // Body might not be JSON or might be empty
     }
 
-    // Trigger workflow execution via inngest
-    await inngest.send({
-      name: "execution.execute",
-      data: {
-        workflowId,
-        variables,
-      },
+    // Send the event the Inngest function actually listens for
+    // (see src/inngest/functions.ts, which reads event.data.initialData).
+    await sendWorkflowExecution({
+      workflowId,
+      initialData: variables,
     });
 
     return NextResponse.json({ success: true });
