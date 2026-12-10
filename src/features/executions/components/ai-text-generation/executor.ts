@@ -25,7 +25,7 @@ export const aiTextGenerationExecutor: NodeExecutor<AiTextGenerationFormValues> 
   );
 
   try {
-    const result = await step.run("openai", async () => {
+    const result = await step.run(`openai-${nodeId}`, async () => {
       if (!prompt) {
         throw new NonRetriableError("OpenAI node: Prompt is required");
       }
