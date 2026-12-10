@@ -22,7 +22,7 @@ export const slackExecutor: NodeExecutor<SlackMessageFormValues> = async ({
   );
 
   try {
-    const result = await step.run("slack", async () => {
+    const result = await step.run(`slack-${nodeId}`, async () => {
       if (!webhookUrl) {
         throw new NonRetriableError("Slack node: Webhook URL is required");
       }
