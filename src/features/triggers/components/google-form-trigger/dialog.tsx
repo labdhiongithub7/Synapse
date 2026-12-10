@@ -18,19 +18,15 @@ import { generateGoogleFormScript } from "./utils";
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-};
+}
 
-export const GoogleFormTriggerDialog = ({
-  open,
-  onOpenChange
-}: Props) => {
+export const GoogleFormTriggerDialog = ({ open, onOpenChange }: Props) => {
   const params = useParams();
   const workflowId = params.workflowId as string;
 
   // Construct the webhook URL
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
-  const webhookUrl = 
-    `${baseUrl}/api/webhooks/google-form?workflowId=${workflowId}`;
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const webhookUrl = `${baseUrl}/api/webhooks/google-form/${workflowId}`;
 
   const copyToClipboard = async () => {
     try {
@@ -47,15 +43,13 @@ export const GoogleFormTriggerDialog = ({
         <DialogHeader>
           <DialogTitle>Google Form Trigger Configuration</DialogTitle>
           <DialogDescription>
-            Use this webhook URL in your Google Form's Apps Script to trigger
-            this workflow when a form is submitted.
+            Use this webhook URL and secret in your Google Form's Apps Script to
+            trigger this workflow when a form is submitted.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="webhook-url">
-              Webhook URL
-            </Label>
+            <Label htmlFor="webhook-url">Webhook URL</Label>
             <div className="flex gap-2">
               <Input
                 id="webhook-url"
@@ -80,7 +74,17 @@ export const GoogleFormTriggerDialog = ({
               <li>Open your Google Form</li>
               <li>Click the three dots menu ? Script editor</li>
               <li>Copy and paste the script below</li>
-              <li>Replace WEBHOOK_URL with your webhook URL above</li>
+              <li>
+                Replace{" "}
+                <code className="bg-background px-1 py-0.5 rounded">
+                  REPLACE_WITH_YOUR_GOOGLE_FORM_WEBHOOK_SECRET
+                </code>{" "}
+                with the value of{" "}
+                <code className="bg-background px-1 py-0.5 rounded">
+                  GOOGLE_FORM_WEBHOOK_SECRET
+                </code>{" "}
+                from your environment
+              </li>
               <li>Save and click "Triggers" ? Add Trigger</li>
               <li>Choose: From form ? On form submit ? Save</li>
             </ol>

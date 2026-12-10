@@ -7,13 +7,14 @@
     "build": "next build --turbopack",
     "start": "next start",
     "lint": "biome check",
+    "test": "node --import tsx --test tests/encryption.test.ts tests/webhook-security.test.ts",
     "format": "biome format --write",
     "inngest:dev": "inngest-cli dev",
     "dev:all": "mprocs"
   },
   "dependencies": {
     "@ai-sdk/google": "^2.0.17",
-    "@ai-sdk/openai": "^4.0.2",
+    "@ai-sdk/openai": "^2.0.145",
     "@base-ui/react": "^1.4.1",
     "@hookform/resolvers": "^5.2.2",
     "@inngest/realtime": "^0.4.6",
