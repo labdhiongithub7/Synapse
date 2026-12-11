@@ -16,7 +16,6 @@ import {
 } from "@/components/entity-components";
 import type { Workflow } from "@/generated/prisma/client";
 import { useEntitySearch } from "@/hooks/use-entity-search";
-import { useUpgradeModal } from "@/hooks/use-upgrade-modal";
 import {
   useCreateWorkflow,
   useRemoveWorkflow,
@@ -56,31 +55,24 @@ export const WorkflowsList = () => {
 export const WorkflowsHeader = ({ disabled }: { disabled?: boolean }) => {
   const router = useRouter();
   const createWorkflow = useCreateWorkflow();
-  const { handleError, modal } = useUpgradeModal();
 
   const handleCreate = () => {
     createWorkflow.mutate(undefined, {
       onSuccess: (data) => {
         router.push(`/workflows/${data.id}`);
       },
-      onError: (error) => {
-        handleError(error);
-      },
     });
   };
 
   return (
-    <>
-      {modal}
-      <EntityHeader
-        title="Workflows"
-        description="Create and manage your workflows"
-        onNew={handleCreate}
-        newButtonLabel="New workflow"
-        disabled={disabled}
-        isCreating={createWorkflow.isPending}
-      />
-    </>
+    <EntityHeader
+      title="Workflows"
+      description="Create and manage your workflows"
+      onNew={handleCreate}
+      newButtonLabel="New workflow"
+      disabled={disabled}
+      isCreating={createWorkflow.isPending}
+    />
   );
 };
 
@@ -125,13 +117,9 @@ export const WorkflowsError = () => {
 export const WorkflowsEmpty = () => {
   const router = useRouter();
   const createWorkflow = useCreateWorkflow();
-  const { handleError, modal } = useUpgradeModal();
 
   const handleCreate = () => {
     createWorkflow.mutate(undefined, {
-      onError: (error) => {
-        handleError(error);
-      },
       onSuccess: (data) => {
         router.push(`/workflows/${data.id}`);
       },
@@ -139,13 +127,10 @@ export const WorkflowsEmpty = () => {
   };
 
   return (
-    <>
-      {modal}
-      <EmptyView
-        onNew={handleCreate}
-        message="You haven't created any workflows yet. Get started by creating your first workflow"
-      />
-    </>
+    <EmptyView
+      onNew={handleCreate}
+      message="You haven't created any workflows yet. Get started by creating your first workflow"
+    />
   );
 };
 
