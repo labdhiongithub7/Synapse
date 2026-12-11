@@ -78,8 +78,13 @@ export const executeWorkflow = inngest.createFunction(
   },
   async (ctx) => {
     const { event, step } = ctx;
-    // @ts-expect-error - publish is injected by realtime
-    const publish = ctx.publish as any;
+    // The runtime only injects publish when realtime is available. Without this
+    // guard every node executor throws on its first status publish.
+    const runtimePublish = (ctx as { publish?: unknown }).publish;
+    const publish =
+      typeof runtimePublish === "function"
+        ? (runtimePublish as (message: unknown) => Promise<void>)
+        : async () => {};
 
     const inngestEventId = event.id;
     const workflowId = event.data.workflowId;
